@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app
+  namespace: example-namespace
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: app-container
+        image: nginx:latest
+        ports:
+        - containerPort: 80
+        envFrom:
+        - secretRef:
+            name: app-secret
+        volumeMounts:
+        - name: app-config
+          mountPath: /etc/config
+        - name: efs-storage
+          mountPath: /mnt/efs
+      volumes:
+      - name: app-config
+        configMap:
+          name: app-config
+      - name: efs-storage
+        persistentVolumeClaim:
+          claimName: efs-pvc
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: web
+            topologyKey: "kubernetes.io/hostname"
